@@ -6,6 +6,7 @@
 
 ### Added
 
+- Run `kubemask version` to see the source revision and whether the checkout had local changes at build time, when the build includes this information. [#103](https://github.com/wonderg/kubemask/issues/103)
 - Load shell completions for Bash, Zsh, Fish or PowerShell with `kubemask completion <shell>`. [#27](https://github.com/wonderg/kubemask/issues/27)
 - The [feedback guide](README.md#report-a-bug-or-request-a-feature) explains what to include in public issues and where to send sensitive reports. [#89](https://github.com/wonderg/kubemask/issues/89)
 - [Review guidance](CONTRIBUTING.md#requesting-a-review) explains how to request independent review and identify the three pull request checks. [#84](https://github.com/wonderg/kubemask/issues/84) · [#85](https://github.com/wonderg/kubemask/issues/85)

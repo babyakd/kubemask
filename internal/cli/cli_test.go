@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -27,6 +28,42 @@ func execute(env environment, stdin string, args ...string) (string, string, err
 	c.SetErr(&diagnostics)
 	err := c.Execute()
 	return out.String(), diagnostics.String(), err
+}
+
+func TestBuildVersion(t *testing.T) {
+	want, _, err := execute(environment{}, "", "--version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const revision = "1234567890abcdef1234567890abcdef12345678"
+	for _, tc := range []struct {
+		name      string
+		buildInfo *debug.BuildInfo
+		details   string
+	}{
+		{"missing build info", nil, ""},
+		{"missing VCS metadata", &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "GOOS", Value: "linux"}}}, ""},
+		{"clean checkout", &debug.BuildInfo{Settings: []debug.BuildSetting{
+			{Key: "vcs.revision", Value: revision},
+			{Key: "vcs.modified", Value: "false"},
+		}}, "VCS revision: " + revision + "\nVCS modified: false\n"},
+		{"modified checkout", &debug.BuildInfo{Settings: []debug.BuildSetting{
+			{Key: "vcs.revision", Value: revision},
+			{Key: "vcs.modified", Value: "true"},
+		}}, "VCS revision: " + revision + "\nVCS modified: true\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := environment{buildInfo: tc.buildInfo}
+			out, stderr, err := execute(env, "", "version")
+			if err != nil || stderr != "" || out != want+tc.details {
+				t.Fatalf("version got %q with stderr %q and error %v, want %q", out, stderr, err, want+tc.details)
+			}
+			out, stderr, err = execute(env, "", "--version")
+			if err != nil || stderr != "" || out != want {
+				t.Fatalf("--version got %q with stderr %q and error %v, want %q", out, stderr, err, want)
+			}
+		})
+	}
 }
 
 func checkPrivate(t *testing.T, data string) {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -19,10 +20,14 @@ import (
 type environment struct {
 	getenv    func(string) string
 	transport http.RoundTripper
+	buildInfo *debug.BuildInfo
 }
 
 // New returns the command tree. All subcommands default to offline operation.
-func New() *cobra.Command { return newCommand(environment{getenv: os.Getenv}) }
+func New() *cobra.Command {
+	buildInfo, _ := debug.ReadBuildInfo()
+	return newCommand(environment{getenv: os.Getenv, buildInfo: buildInfo})
+}
 
 func newCommand(env environment) *cobra.Command {
 	root := &cobra.Command{
@@ -151,8 +156,32 @@ request after confirmation. Add --yes to skip confirmation.`,
 	}
 	ask.RunE = run
 	reproduce.RunE = run
-	root.AddCommand(ask, reproduce, inspectCommand(&file, &opts))
+	root.AddCommand(ask, reproduce, inspectCommand(&file, &opts), versionCommand(env.buildInfo))
 	return root
+}
+
+func versionCommand(buildInfo *debug.BuildInfo) *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Show the version and available source revision",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			root := cmd.Root()
+			output := fmt.Sprintf("%s version %s\n", root.Name(), root.Version)
+			if buildInfo != nil {
+				for _, setting := range buildInfo.Settings {
+					switch setting.Key {
+					case "vcs.revision":
+						output += "VCS revision: " + setting.Value + "\n"
+					case "vcs.modified":
+						output += "VCS modified: " + setting.Value + "\n"
+					}
+				}
+			}
+			_, err := io.WriteString(cmd.OutOrStdout(), output)
+			return err
+		},
+	}
 }
 
 // A new private directory avoids mixing examples with source manifests.

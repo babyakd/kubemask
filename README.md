@@ -409,6 +409,8 @@ go build -o kubemask ./cmd/kubemask
 ./kubemask ask examples/input.yaml
 ```
 
+Run `./kubemask version` to include the Git revision and whether the checkout had local changes at build time in a bug report. If the build has no Git metadata, it prints just the release version. Use `--version` for the one-line release version.
+
 To compare the two snapshots from the source checkout, use a new output directory.
 
 ```sh
